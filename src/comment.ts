@@ -314,9 +314,8 @@ export function renderComment(input: CommentInput): string {
     lines.push(`### ${labels.llmTitle}`, "", labels.llmNoFindings);
   }
   if (input.llm.status === "ok") {
-    lines.push("", `_Veredito da LLM: ${labels.llmVerdict(input.llm.verdict)}._`);
+    lines.push("", `_Veredito da LLM: ${labels.llmVerdict(input.llm.verdict)}._`, "");
   }
-  lines.push("");
 
   lines.push(`### ${labels.heuristicsTitle}`, "", `| ${labels.checkLabel} | ${labels.resultLabel} |`, "|---|---|");  for (const result of input.heuristics) {
     lines.push(`| ${labels.checks[result.check]} | ${cell(checkResultCell(result, labels))} |`);
