@@ -13,7 +13,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "dev": "npm run build && node --env-file-if-exists=.env --watch dist/index.js",
+    "dev": "npm run build && node --env-file-if-exists=.env dist/index.js",
     "start": "node --env-file-if-exists=.env dist/index.js"
   },
   "dependencies": {

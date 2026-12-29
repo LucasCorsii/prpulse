@@ -129,6 +129,30 @@ describe("createApp — rotas HTTP", () => {
     expect(log.error).toHaveBeenCalledWith("review falhou: HttpError 500");
   });
 
+  it("erro inesperado dentro do handler vira 500 e log, sem derrubar o servidor", async () => {
+    const log: Logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    const github = githubWithPr();
+    running = await startApp({
+      github,
+      log,
+      deliveries: {
+        seen: () => {
+          throw new Error("registro quebrado");
+        },
+        size: 0,
+      },
+    });
+
+    const broken = await postWebhook(running.url, prEvent({}), "d1");
+    expect(broken.status).toBe(500);
+    expect(broken.json).toEqual({ error: "erro interno" });
+    expect(log.error).toHaveBeenCalledWith("erro interno: registro quebrado");
+
+    // O servidor segue de pé para a próxima requisição.
+    const health = await fetch(`${running.url}/health`);
+    expect(health.status).toBe(200);
+  });
+
   it("shutdown espera a revisão em voo e libera a porta", async () => {
     const github = githubWithPr();
     running = await startApp({ github });

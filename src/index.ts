@@ -98,7 +98,7 @@ export function createApp(deps: AppDeps): App {
       }),
     );
 
-  const server = createServer(async (req, res) => {
+  const route = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const { pathname } = new URL(req.url ?? "/", "http://localhost");
 
     if (pathname === "/health") {
@@ -141,6 +141,18 @@ export function createApp(deps: AppDeps): App {
     }
 
     send(res, 404, { error: "rota não encontrada" });
+  };
+
+  // Erro dentro do handler não pode virar rejeição solta (derrubaria o processo).
+  const server = createServer((req, res) => {
+    route(req, res).catch((error: unknown) => {
+      log.error(`erro interno: ${error instanceof Error ? error.message : String(error)}`);
+      if (!res.headersSent) {
+        send(res, 500, { error: "erro interno" });
+      } else {
+        res.end();
+      }
+    });
   });
 
   return {
