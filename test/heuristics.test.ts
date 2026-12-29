@@ -8,64 +8,7 @@ import {
   runHeuristics,
 } from "../src/heuristics.js";
 import { defaultRepoConfig } from "../src/config.js";
-
-/* ── Construtores de diff sintético ─────────────────────────────────────── */
-
-interface FileSpec {
-  path: string;
-  added?: string[];
-  deleted?: string[];
-  context?: string[];
-  isNew?: boolean;
-  isDeleted?: boolean;
-  binary?: boolean;
-}
-
-/** Monta um diff unificado no formato do GitHub, com contadores de hunk corretos. */
-function makeDiff(specs: FileSpec[]): string {
-  return (
-    specs
-      .map((spec) => {
-        const a = spec.isNew ? "/dev/null" : `a/${spec.path}`;
-        const b = spec.isDeleted ? "/dev/null" : `b/${spec.path}`;
-        const out = [`diff --git a/${spec.path} b/${spec.path}`];
-        if (spec.isNew) {
-          out.push("new file mode 100644", "index 0000000..1111111");
-        } else if (spec.isDeleted) {
-          out.push("deleted file mode 100644", "index 1111111..0000000");
-        } else {
-          out.push("index 1111111..2222222 100644");
-        }
-        out.push(`--- ${a}`, `+++ ${b}`);
-        if (spec.binary) {
-          out.push(`Binary files ${a} and ${b} differ`);
-          return out.join("\n");
-        }
-        const context = spec.context ?? [];
-        const deleted = spec.deleted ?? [];
-        const added = spec.added ?? [];
-        const oldCount = context.length + deleted.length;
-        const newCount = context.length + added.length;
-        if (oldCount === 0 && newCount === 0) {
-          return out.join("\n");
-        }
-        out.push(`@@ -${spec.isNew ? 0 : 1},${oldCount} +${spec.isDeleted ? 0 : 1},${newCount} @@`);
-        for (const line of context) {
-          out.push(` ${line}`);
-        }
-        for (const line of deleted) {
-          out.push(`-${line}`);
-        }
-        for (const line of added) {
-          out.push(`+${line}`);
-        }
-        return out.join("\n");
-      })
-      .join("\n") + "\n"
-  );
-}
-
-const code = (path: string, added: string[]): FileSpec => ({ path, added, context: ["export {};"] });
+import { code, makeDiff } from "./diff-builder.js";
 
 const all = defaultRepoConfig().checks;
 const only = (id: keyof typeof all) => ({ ...all, ...Object.fromEntries(Object.keys(all).map((k) => [k, k === id])) });
