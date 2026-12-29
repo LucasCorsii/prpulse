@@ -12,10 +12,10 @@ export default defineConfig(
     rules: {
       // Importações de tipo sempre com `import type` (combina com verbatimModuleSyntax).
       "@typescript-eslint/consistent-type-imports": "error",
-      // Parâmetros/catches prefixados com `_` são intencionais.
+      // Parâmetros, catches e irmãos de rest prefixados com `_` são intencionais.
       "@typescript-eslint/no-unused-vars": [
         "error",
-        { argsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_" },
+        { argsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_", ignoreRestSiblings: true },
       ],
       // O serviço loga em stdout/stderr; `console` é a ferramenta de log aqui.
       "no-console": "off",
