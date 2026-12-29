@@ -17,6 +17,11 @@ export type Language = (typeof LANGUAGES)[number];
 export const DEFAULT_LANGUAGE: Language = "pt-BR";
 export const DEFAULT_SEVERITY_MIN: Severity = "info";
 
+/** Veredito que a LLM devolve para o PR — espelha os estados de review do GitHub. */
+export const VERDICTS = ["approve", "comment", "request_changes"] as const;
+export type Verdict = (typeof VERDICTS)[number];
+export const DEFAULT_VERDICT: Verdict = "comment";
+
 /** Heurísticas disponíveis — `checks` no prpulse.yml liga/desliga cada uma. */
 export const CHECK_IDS = ["noTests", "debugLeftovers", "todos", "largeDiff", "secrets"] as const;
 export type CheckId = (typeof CHECK_IDS)[number];
