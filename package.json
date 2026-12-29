@@ -1,0 +1,31 @@
+{
+  "name": "prpulse",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bot self-hosted de code review: recebe webhook do GitHub, revisa o PR (heurísticas determinísticas + LLM) e posta um único comentário estruturado.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "dev": "npm run build && node --env-file-if-exists=.env --watch dist/index.js",
+    "start": "node --env-file-if-exists=.env dist/index.js"
+  },
+  "dependencies": {
+    "@octokit/webhooks": "^14.4.0",
+    "octokit": "^5.0.7",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.79.0",
+    "vitest": "^5.1.2"
+  }
+}
