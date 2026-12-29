@@ -327,7 +327,7 @@ const MESSAGES: Record<Language, Messages> = {
     noTests: {
       title: "Código novo sem teste no diff",
       why: (files) =>
-        `${files} arquivo${files === 1 ? "" : "s"} de código ganhou linhas e nenhum arquivo de teste foi tocado.`,
+        `${files} arquivo${files === 1 ? "" : "s"} de código ${files === 1 ? "ganhou" : "ganharam"} linhas e nenhum arquivo de teste foi tocado.`,
       suggestion:
         "Adicione ou atualize um teste que cubra o comportamento novo — ou diga no PR por que ele não se aplica.",
     },
