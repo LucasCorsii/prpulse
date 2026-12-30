@@ -236,9 +236,22 @@ describe("renderComment", () => {
   it("nota de truncamento só aparece quando houve truncamento", () => {
     expect(renderComment(baseInput)).not.toContain("Diff truncado");
 
-    const comment = renderComment({ ...baseInput, truncation: { keptFiles: 36, totalFiles: 48, maxLines: 4000 } });
+    const comment = renderComment({
+      ...baseInput,
+      truncation: { keptFiles: 36, totalFiles: 48, maxLines: 4000, partialFile: false },
+    });
 
     expect(comment).toContain("> ✂️ Diff truncado para a LLM: 12 de 48 arquivos omitidos para caber em 4000 linhas. As heurísticas rodaram no diff completo.");
+  });
+
+  it("nota de truncamento avisa quando o último arquivo foi cortado no meio", () => {
+    const comment = renderComment({
+      ...baseInput,
+      language: "en",
+      truncation: { keptFiles: 1, totalFiles: 1, maxLines: 100, partialFile: true },
+    });
+
+    expect(comment).toContain("> ✂️ Diff truncated for the LLM: 0 of 1 files omitted to fit 100 lines and the last file sent was cut in half. Heuristics ran on the full diff.");
   });
 
   it("conta achados ocultos pelo severity_min", () => {

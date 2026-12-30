@@ -31,6 +31,8 @@ export interface TruncationInfo {
   keptFiles: number;
   totalFiles: number;
   maxLines: number;
+  /** O limite cortou o último arquivo enviado no meio (só acontece com o primeiro). */
+  partialFile: boolean;
 }
 
 export interface CommentInput {
@@ -167,7 +169,7 @@ const LABELS: Record<Language, Labels> = {
       unavailable: (reason) => `LLM indisponível nesta rodada — comentário só com heurísticas. (${reason})`,
     },
     truncated: (info) =>
-      `Diff truncado para a LLM: ${info.totalFiles - info.keptFiles} de ${info.totalFiles} arquivos omitidos para caber em ${info.maxLines} linhas. As heurísticas rodaram no diff completo.`,
+      `Diff truncado para a LLM: ${info.totalFiles - info.keptFiles} de ${info.totalFiles} arquivos omitidos para caber em ${info.maxLines} linhas${info.partialFile ? " e o último arquivo enviado foi cortado no meio" : ""}. As heurísticas rodaram no diff completo.`,
     hidden: (count, min) =>
       `${count} achado${count === 1 ? "" : "s"} abaixo de "${min}" oculto${count === 1 ? "" : "s"} pelo \`severity_min\`.`,
     configWarning: "`prpulse.yml` com problema — usando defaults onde necessário:",
@@ -209,7 +211,7 @@ const LABELS: Record<Language, Labels> = {
       unavailable: (reason) => `LLM unavailable this round — heuristics-only comment. (${reason})`,
     },
     truncated: (info) =>
-      `Diff truncated for the LLM: ${info.totalFiles - info.keptFiles} of ${info.totalFiles} files omitted to fit ${info.maxLines} lines. Heuristics ran on the full diff.`,
+      `Diff truncated for the LLM: ${info.totalFiles - info.keptFiles} of ${info.totalFiles} files omitted to fit ${info.maxLines} lines${info.partialFile ? " and the last file sent was cut in half" : ""}. Heuristics ran on the full diff.`,
     hidden: (count, min) =>
       `${count} finding${count === 1 ? "" : "s"} below "${min}" hidden by \`severity_min\`.`,
     configWarning: "`prpulse.yml` has a problem — defaults used where needed:",
@@ -317,7 +319,8 @@ export function renderComment(input: CommentInput): string {
     lines.push("", `_Veredito da LLM: ${labels.llmVerdict(input.llm.verdict)}._`, "");
   }
 
-  lines.push(`### ${labels.heuristicsTitle}`, "", `| ${labels.checkLabel} | ${labels.resultLabel} |`, "|---|---|");  for (const result of input.heuristics) {
+  lines.push(`### ${labels.heuristicsTitle}`, "", `| ${labels.checkLabel} | ${labels.resultLabel} |`, "|---|---|");
+  for (const result of input.heuristics) {
     lines.push(`| ${labels.checks[result.check]} | ${cell(checkResultCell(result, labels))} |`);
   }
   lines.push("");
