@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  diffStats,
   isLockfile,
   isSourceFile,
   isTestFile,
@@ -494,13 +493,5 @@ describe("runHeuristics — orquestração", () => {
 
   it("diff vazio não gera nenhum achado", () => {
     expect(runHeuristics("", all).findings).toEqual([]);
-  });
-});
-
-describe("diffStats", () => {
-  it("soma adições e remoções de todos os arquivos", () => {
-    const files = parseDiff(makeDiff([code("src/a.ts", ["a", "b"]), { path: "src/b.ts", deleted: ["c"] }]));
-
-    expect(diffStats(files)).toEqual({ files: 2, additions: 2, deletions: 1 });
   });
 });

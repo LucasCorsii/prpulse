@@ -103,7 +103,7 @@ function stripSide(path: string): string {
  * (só troca de modo). Só é confiável quando os dois lados são iguais; com
  * espaços no nome, procuramos a divisão que deixa os dois lados iguais.
  */
-function headerPath(rest: string): string | null {
+export function diffHeaderPath(rest: string): string | null {
   if (!rest.startsWith("a/")) {
     return null;
   }
@@ -159,7 +159,7 @@ export function parseDiff(diff: string): DiffFile[] {
         status: "modified",
         binary: false,
         lines: [],
-        headerPath: headerPath(line.slice(DIFF_HEADER.length)),
+        headerPath: diffHeaderPath(line.slice(DIFF_HEADER.length)),
       };
       inHunk = false;
       continue;
@@ -631,20 +631,4 @@ export function runHeuristics(diff: string, checks: Checks, language: Language =
     findings: DETECTORS[check](files, messages),
   }));
   return { files, results, findings: results.flatMap((result) => result.findings) };
-}
-
-/** Resumo do tamanho do diff, para o prompt e para o comentário. */
-export function diffStats(files: DiffFile[]): { files: number; additions: number; deletions: number } {
-  let additions = 0;
-  let deletions = 0;
-  for (const file of files) {
-    for (const line of file.lines) {
-      if (line.type === "add") {
-        additions += 1;
-      } else if (line.type === "del") {
-        deletions += 1;
-      }
-    }
-  }
-  return { files: files.length, additions, deletions };
 }
