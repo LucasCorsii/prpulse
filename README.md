@@ -69,7 +69,7 @@ Sem `LLM_BASE_URL` + `LLM_MODEL` o serviço sobe em **modo só-heurísticas** e 
 | `npm run build` | Compila `src/` para `dist/` com `tsc` |
 | `npm run typecheck` | `tsc --noEmit` incluindo os testes |
 | `npm run lint` | ESLint em `src/` e `test/` |
-| `npm test` | Vitest sem rede (326 testes) |
+| `npm test` | Vitest sem rede (336 testes) |
 | `npm run dev` | Build + sobe o servidor carregando o `.env` (para reiniciar a cada mudança, rode `tsc -p tsconfig.build.json --watch` num terminal e `node --env-file-if-exists=.env --watch dist/index.js` em outro) |
 | `npm start` | Sobe `dist/index.js` carregando o `.env` (é o que o Railway roda) |
 
@@ -135,7 +135,7 @@ Chaves de `checks` aceitam `snake_case`, `camelCase` ou `kebab-case`. Valor erra
 _diff: N arquivos (+A −D) · severity mínima · atualizado em …_
 ```
 
-O veredito é o **pior** entre o que a LLM disse e o que as heurísticas acharam — o determinístico vence. PR limpo com LLM aprovando vira `✅ Nada a apontar`. Quando a LLM falha (JSON inválido mesmo após a retry, erro HTTP, timeout), o comentário sai só com heurísticas e **diz isso**: `LLM indisponível nesta rodada`.
+O veredito é o **pior** entre o que a LLM disse e o que as heurísticas acharam — o determinístico vence. PR limpo com LLM aprovando vira `✅ Nada a apontar`. Quando a LLM falha (JSON inválido mesmo após a retry, erro HTTP, timeout), o comentário sai só com heurísticas e **diz isso**: `LLM indisponível nesta rodada`, com a categoria do erro (`HTTP 500`, `timeout`, `resposta não é um JSON válido`). O detalhe — corpo da resposta do provedor, que pode ecoar uma chave mascarada ou um host interno — vai só para o log do servidor.
 
 ## Heurísticas
 
@@ -147,9 +147,9 @@ Todas são funções puras sobre o diff unificado; mesmo diff e mesma config dã
 | `debug_leftovers` | warning | Linha adicionada com `console.log(`, `debugger` ou `print(` | Comentários, `window.print(`, `fmt.Print(`, `sprint(`, definição de `print`, markdown |
 | `todos` | info | Linha adicionada com `TODO` ou `FIXME` (maiúsculas, palavra inteira) | `todos` de estado, `TodoList`, `todo.ts`, linhas removidas |
 | `large_diff` | warning | Mais de **10 arquivos** ou **400 linhas** alteradas (adições + remoções) | Lockfiles (`package-lock.json`, `yarn.lock`, `Cargo.lock`…) |
-| `secrets` | **critical** | `api_key=`, `password=`, `secret=` com valor literal; blocos `BEGIN … PRIVATE KEY`; formatos conhecidos (`ghp_…`, `github_pat_…`, `sk-…`, `AKIA…`, `AIza…`, `xox…`, JWT); URL com credenciais | `process.env.X`, templates `${…}`, placeholders (`YOUR_…`, `<…>`, `test`), chaves de metadado (`api_key_name`, `secret_path`), tipos (`password: string`) |
+| `secrets` | **critical** | `api_key=`, `password=`, `secret=` com valor literal (entre aspas com 4+ caracteres; sem aspas, 6+ caracteres **e pelo menos um dígito**); blocos `BEGIN … PRIVATE KEY`; formatos conhecidos (`ghp_…`, `github_pat_…`, `sk-…`, `AKIA…`, `AIza…`, `xox…`, JWT); URL com credenciais | `process.env.X`, templates `${…}`, placeholders (`YOUR_…`, `<…>`, `test`), chaves de metadado (`api_key_name`, `secret_path`), tipos (`password: string`) — e senha sem aspas e sem dígito (`DB_PASSWORD=secretpass`) |
 
-O valor de um possível segredo **nunca** aparece no comentário — só o nome do padrão e o `arquivo:linha`. É uma heurística de padrões: um valor de teste "realista demais" pode disparar (falso positivo), e um segredo em formato desconhecido passa (falso negativo). Trate como alerta para um humano olhar, não como scanner.
+Na tabela de heurísticas, o valor de um possível segredo **nunca** aparece — só o nome do padrão e o `arquivo:linha`. Isso vale para as heurísticas: a LLM recebe o diff (com o valor) e seus achados são texto livre, então ela *pode* citar um trecho. É uma heurística de padrões: um valor de teste "realista demais" pode disparar (falso positivo), e um segredo em formato desconhecido passa (falso negativo). Trate como alerta para um humano olhar, não como scanner.
 
 ## Teste manual
 
@@ -184,7 +184,7 @@ O valor de um possível segredo **nunca** aparece no comentário — só o nome 
 
 **Sem banco de dados.** Estado zero do lado do serviço: o comentário é o estado e mora no GitHub; o dedupe e a fila são efêmeros e perdem nada relevante num restart (um reenvio após restart só reencontra o mesmo comentário e o atualiza). Postgres só entra se uma fase futura precisar de memória entre reviews.
 
-**Resposta antes do trabalho.** `/webhook` responde `202` antes de qualquer chamada à LLM (que pode levar dezenas de segundos) — o GitHub espera pouco e reenvia se não receber 2xy. A revisão roda depois, na fila; falhas viram log e, quando dá, comentário honesto só com heurísticas.
+**Resposta antes do trabalho.** `/webhook` responde `202` antes de qualquer chamada à LLM (que pode levar dezenas de segundos) — o GitHub espera pouco e reenvia se não receber 2xy. A revisão roda depois, na fila; falhas viram log e, quando dá, comentário honesto só com heurísticas. O comentário recebe só a **categoria** do erro da LLM (`HTTP 500`, `timeout`); o detalhe (corpo do provedor, que pode ecoar chave mascarada ou host interno) fica no log do servidor.
 
 **`prpulse.yml` lido da branch base.** O config vem do ref de destino do PR, não do PR — um PR não desliga as próprias verificações. Problemas no YAML (inválido, chave desconhecida, valor errado) não derrubam o review: caem no padrão e o comentário avisa.
 
@@ -197,7 +197,8 @@ O valor de um possível segredo **nunca** aparece no comentário — só o nome 
 - **PAT pessoal = sem distribuição para terceiros.** O token é de um usuário e do dono do repositório; cada repositório alvo pede um deploy próprio (ou um token com acesso a vários repos). GitHub App multi-repo é Fase 2.
 - **Um serviço por repositório alvo no MVP.** Não há roteamento por repositório nem configuração múltipla; o `WEBHOOK_SECRET` é único.
 - **Um comentário resumo, sem inline por linha.** Os achados citam `arquivo:linha`, mas não viram comentários de review anexados ao código (Fase 4).
-- **Truncamento de diff.** A LLM vê no máximo `MAX_DIFF_LINES` linhas (padrão 4000), cortadas por arquivo inteiro; o comentário avisa quando isso acontece. As heurísticas sempre rodam no diff completo. A própria API do GitHub também limita o diff de PRs gigantes — e o prpulse não detecta quando isso acontece.
+- **Truncamento de diff.** A LLM vê no máximo `MAX_DIFF_LINES` linhas (padrão 4000). Quando o diff não cabe, lockfiles saem primeiro (um `package-lock.json` sozinho consumiria o orçamento sem ajudar a revisão), depois os últimos arquivos por inteiro; só o primeiro arquivo, se já passar do limite, é cortado no meio — e o comentário avisa cada caso. As heurísticas sempre rodam no diff completo. A própria API do GitHub também limita o diff de PRs gigantes — e o prpulse não detecta quando isso acontece.
+- **A LLM pode citar um segredo.** As heurísticas nunca ecoam o valor de um segredo, mas a LLM recebe o diff (com o valor) e seus achados são texto livre — um `why` pode citar o trecho. `severity_min` não evita isso; o caminho é redacionar padrões de segredo antes do prompt (não implementado) ou rodar a LLM local (Fase 3).
 - **A LLM pode errar.** Não há suite de evals nesta fase; a taxa de precisão/revocação é desconhecida e não é prometida. O prompt é conservador (pede `findings: []` na dúvida), mas não há garantia. Evals com PRs dourados são Fase 2.
 - **Prompt injection é mitigado, não resolvido.** O diff é dados e o prompt manda ignorar instruções dentro dele, mas um diff malicioso pode influenciar a LLM. O que ela produz é só texto num comentário — nunca executado.
 - **Dedupe em memória.** Reiniciou o serviço, o registro zera. Um reenvio antigo é processado de novo — inofensivo, porque o comentário é idempotente, mas gasta uma chamada de LLM.
@@ -211,9 +212,11 @@ O valor de um possível segredo **nunca** aparece no comentário — só o nome 
 
 **Estas instruções ainda não foram executadas em um deploy real** — foram validadas até o equivalente local (build limpo, `npm ci`, servidor compilado respondendo `/health` e recusando webhook sem assinatura).
 
-1. Novo serviço a partir do repositório. O `railway.json` já define o build (Nixpacks), o start (`npm run start`) e o healthcheck em `/health`.
+1. Novo serviço a partir do repositório. O `railway.json` define o builder (Railpack), o start (`npm run start`) e o healthcheck em `/health`; o Railpack detecta o Node pelo `package.json` e roda `npm run build` antes.
 2. Variáveis: `GITHUB_TOKEN`, `WEBHOOK_SECRET`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` (opcionais: `MAX_DIFF_LINES`). O `PORT` é injetado pelo Railway.
 3. Mantenha **1 réplica** (ver limitações). Copie a URL pública do serviço e use-a no webhook do repositório alvo (passo 3 do [Setup](#setup-colocando-o-prpulse-num-repositório)).
+
+> **Aviso sobre o `railway.json`:** em dezembro de 2026 a Railway marcou o *Config as Code* (`railway.json`/`railway.toml`) como **descontinuado** — serviços novos não podem mais optar por ele e os arquivos deixam de ser lidos em **01/01/2027**. O substituto é o Infrastructure as Code (`.railway/railway.ts`, via `railway config migrate`), que exige o pacote `railway` como dependência — por isso não entrou neste build (a spec fixa as dependências). Se o seu serviço não ler o `railway.json`, configure na interface: **Build command** `npm run build`, **Start command** `npm run start`, **Healthcheck path** `/health`.
 
 ## Dependências
 
@@ -229,7 +232,7 @@ Nada de banco de dados, framework web, SDK de LLM, GitHub App, `dotenv` (o Node 
 
 ## Testes e CI
 
-`npm test` roda **326 testes** com Vitest, todos sem rede:
+`npm test` roda **336 testes** com Vitest, todos sem rede:
 
 - `test/webhook.test.ts` — assinatura HMAC (válida, inválida, ausente, sha1, UTF-8), dispatch de eventos, fila por PR, handler (401/400/202, dedupe, retry).
 - `test/heuristics.test.ts` — parser de diff (status, rename, binário, CRLF, `--`), classificação de arquivos e cada heurística com diff sintético positivo e negativo.
